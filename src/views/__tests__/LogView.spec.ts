@@ -52,6 +52,69 @@ describe('LogView', () => {
     expect(cards.length).toBe(4)
   })
 
+  it('renders reorder mode toggle and allows reordering cards with move up/down controls', async () => {
+    const wrapper = mount(LogView)
+
+    // Reorder toggle button exists
+    const toggleReorderBtn = wrapper.find('[data-testid="toggle-reorder-mode-btn"]')
+    expect(toggleReorderBtn.exists()).toBe(true)
+
+    // Reorder controls should not be visible initially
+    expect(wrapper.find('[data-testid="reorder-controls-seed-et-water"]').exists()).toBe(false)
+
+    // Turn on reorder mode
+    await toggleReorderBtn.trigger('click')
+    expect(wrapper.find('[data-testid="reorder-controls-seed-et-water"]').exists()).toBe(true)
+
+    const initialFirstId = store.activeEventTypes[0].id
+    const initialSecondId = store.activeEventTypes[1].id
+
+    // Move first item down
+    const moveDownBtn = wrapper.find(`[data-testid="move-down-card-${initialFirstId}"]`)
+    expect(moveDownBtn.exists()).toBe(true)
+    await moveDownBtn.trigger('click')
+
+    // Store order should update
+    expect(store.activeEventTypes[0].id).toBe(initialSecondId)
+    expect(store.activeEventTypes[1].id).toBe(initialFirstId)
+
+    // Move second item up
+    const moveUpBtn = wrapper.find(`[data-testid="move-up-card-${initialFirstId}"]`)
+    expect(moveUpBtn.exists()).toBe(true)
+    await moveUpBtn.trigger('click')
+
+    expect(store.activeEventTypes[0].id).toBe(initialFirstId)
+    expect(store.activeEventTypes[1].id).toBe(initialSecondId)
+
+    // Turn off reorder mode
+    await toggleReorderBtn.trigger('click')
+    expect(wrapper.find('[data-testid="reorder-controls-seed-et-water"]').exists()).toBe(false)
+  })
+
+  it('supports HTML5 drag-and-drop reordering on cards', async () => {
+    const wrapper = mount(LogView)
+
+    const initialFirstId = store.activeEventTypes[0].id
+    const initialSecondId = store.activeEventTypes[1].id
+
+    const cardContainers = wrapper.findAll('[data-testid^="log-card-container-"]')
+    expect(cardContainers.length).toBeGreaterThan(1)
+
+    const dataTransfer = {
+      data: {} as Record<string, string>,
+      setData(key: string, val: string) { this.data[key] = val },
+      getData(key: string) { return this.data[key] }
+    }
+
+    // Drag start on first card
+    await cardContainers[0].trigger('dragstart', { dataTransfer })
+    // Drop on second card
+    await cardContainers[1].trigger('drop', { dataTransfer })
+
+    expect(store.activeEventTypes[0].id).toBe(initialSecondId)
+    expect(store.activeEventTypes[1].id).toBe(initialFirstId)
+  })
+
   it('logs an occurrence with immutable snapshot on card tap', async () => {
     const wrapper = mount(LogView)
 

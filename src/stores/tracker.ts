@@ -584,6 +584,24 @@ export const useTrackerStore = defineStore('tracker', {
       await this.saveToStorage()
     },
 
+    async moveActiveEventType(id: string, direction: 'up' | 'down'): Promise<void> {
+      const currentList = [...this.activeEventTypes]
+      const index = currentList.findIndex(e => e.id === id)
+      if (index === -1) return
+
+      if (direction === 'up' && index > 0) {
+        const item = currentList[index]
+        currentList.splice(index, 1)
+        currentList.splice(index - 1, 0, item)
+        await this.reorderEventTypes(currentList.map(e => e.id))
+      } else if (direction === 'down' && index < currentList.length - 1) {
+        const item = currentList[index]
+        currentList.splice(index, 1)
+        currentList.splice(index + 1, 0, item)
+        await this.reorderEventTypes(currentList.map(e => e.id))
+      }
+    },
+
     async addTaxonomyNode(dto: CreateTaxonomyNodeDto): Promise<TaxonomyNode> {
       const now = new Date().toISOString()
       const node: TaxonomyNode = {

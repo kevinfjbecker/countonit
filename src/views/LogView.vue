@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { PlusCircle, Sparkles } from 'lucide-vue-next'
+import { PlusCircle, Sparkles, ArrowUpDown, ArrowUp, ArrowDown, Check } from 'lucide-vue-next'
 import { useTrackerStore } from '@/stores/tracker'
 import type { EventType, Occurrence } from '@/types/domain'
 import EventCard from '@/components/events/EventCard.vue'
@@ -16,7 +16,72 @@ const showUndoToast = ref(false)
 const selectedEventTypeForQuantity = ref<EventType | null>(null)
 const showQuantityModal = ref(false)
 
+// Reordering mode state
+const isReorderMode = ref(false)
+const draggedId = ref<string | null>(null)
+const dragOverId = ref<string | null>(null)
+
+function toggleReorderMode() {
+  isReorderMode.value = !isReorderMode.value
+}
+
+async function handleMoveUp(id: string) {
+  await store.moveActiveEventType(id, 'up')
+}
+
+async function handleMoveDown(id: string) {
+  await store.moveActiveEventType(id, 'down')
+}
+
+// Drag and drop handlers
+function handleDragStart(e: DragEvent, id: string) {
+  draggedId.value = id
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', id)
+  }
+}
+
+function handleDragOver(e: DragEvent, id: string) {
+  e.preventDefault()
+  if (e.dataTransfer) {
+    e.dataTransfer.dropEffect = 'move'
+  }
+  dragOverId.value = id
+}
+
+function handleDragLeave(id: string) {
+  if (dragOverId.value === id) {
+    dragOverId.value = null
+  }
+}
+
+async function handleDrop(e: DragEvent, targetId: string) {
+  e.preventDefault()
+  const sourceId = draggedId.value || e.dataTransfer?.getData('text/plain')
+  draggedId.value = null
+  dragOverId.value = null
+
+  if (!sourceId || sourceId === targetId) return
+
+  const currentList = [...store.activeEventTypes]
+  const fromIndex = currentList.findIndex(item => item.id === sourceId)
+  const toIndex = currentList.findIndex(item => item.id === targetId)
+
+  if (fromIndex !== -1 && toIndex !== -1) {
+    const [moved] = currentList.splice(fromIndex, 1)
+    currentList.splice(toIndex, 0, moved)
+    await store.reorderEventTypes(currentList.map(item => item.id))
+  }
+}
+
+function handleDragEnd() {
+  draggedId.value = null
+  dragOverId.value = null
+}
+
 async function handleTap(eventType: EventType) {
+  if (isReorderMode.value) return
   const occurrence = await store.logOccurrence({
     eventTypeId: eventType.id
   })
@@ -27,6 +92,7 @@ async function handleTap(eventType: EventType) {
 }
 
 function handleCustomQuantity(eventType: EventType) {
+  if (isReorderMode.value) return
   selectedEventTypeForQuantity.value = eventType
   showQuantityModal.value = true
 }
@@ -52,7 +118,6 @@ async function handleQuantitySubmit({
 }
 
 async function handleUndo(occurrenceId: string) {
-
   await store.undoOccurrence(occurrenceId)
   showUndoToast.value = false
   lastLoggedOccurrence.value = null
@@ -77,6 +142,23 @@ function handleDismiss() {
           Tap any card to record an occurrence instantly
         </p>
       </div>
+
+      <!-- Reorder Button -->
+      <button
+        v-if="store.isInitialized && activeEventTypes.length > 1"
+        type="button"
+        data-testid="toggle-reorder-mode-btn"
+        :class="[
+          'flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer shadow-2xs',
+          isReorderMode
+            ? 'bg-indigo-600 text-white hover:bg-indigo-700'
+            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/60'
+        ]"
+        @click="toggleReorderMode"
+      >
+        <component :is="isReorderMode ? Check : ArrowUpDown" class="w-3.5 h-3.5" />
+        <span>{{ isReorderMode ? 'Done' : 'Reorder' }}</span>
+      </button>
     </div>
 
     <!-- Loading State while initializing -->
@@ -110,13 +192,71 @@ function handleDismiss() {
       v-else
       class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4"
     >
-      <EventCard
-        v-for="eventType in activeEventTypes"
+      <div
+        v-for="(eventType, index) in activeEventTypes"
         :key="eventType.id"
-        :event-type="eventType"
-        @tap="handleTap"
-        @custom-quantity="handleCustomQuantity"
-      />
+        :data-testid="`log-card-container-${eventType.id}`"
+        :draggable="isReorderMode"
+        :class="[
+          'relative rounded-2xl transition-all select-none',
+          draggedId === eventType.id ? 'opacity-40 scale-95' : '',
+          dragOverId === eventType.id ? 'ring-2 ring-indigo-500 ring-offset-2 dark:ring-offset-slate-900 scale-102' : ''
+        ]"
+        @dragstart="handleDragStart($event, eventType.id)"
+        @dragover="handleDragOver($event, eventType.id)"
+        @dragleave="handleDragLeave(eventType.id)"
+        @drop="handleDrop($event, eventType.id)"
+        @dragend="handleDragEnd"
+      >
+        <EventCard
+          :event-type="eventType"
+          @tap="handleTap"
+          @custom-quantity="handleCustomQuantity"
+        />
+
+        <!-- Reorder overlay controls (Move up / Move down) -->
+        <div
+          v-if="isReorderMode"
+          :data-testid="`reorder-controls-${eventType.id}`"
+          class="absolute inset-x-2 bottom-2 z-30 flex items-center justify-between p-1 rounded-xl bg-slate-900/85 backdrop-blur-xs border border-white/10 shadow-lg text-white"
+        >
+          <button
+            type="button"
+            :data-testid="`move-up-card-${eventType.id}`"
+            :aria-label="`Move ${eventType.name} up`"
+            :disabled="index === 0"
+            :class="[
+              'p-1.5 rounded-lg transition-colors flex items-center justify-center',
+              index === 0
+                ? 'opacity-30 cursor-not-allowed'
+                : 'hover:bg-white/20 active:bg-white/30 cursor-pointer'
+            ]"
+            @click.stop="handleMoveUp(eventType.id)"
+          >
+            <ArrowUp class="w-4 h-4" />
+          </button>
+
+          <span class="text-[10px] font-semibold tracking-wider uppercase opacity-75">
+            #{{ index + 1 }}
+          </span>
+
+          <button
+            type="button"
+            :data-testid="`move-down-card-${eventType.id}`"
+            :aria-label="`Move ${eventType.name} down`"
+            :disabled="index === activeEventTypes.length - 1"
+            :class="[
+              'p-1.5 rounded-lg transition-colors flex items-center justify-center',
+              index === activeEventTypes.length - 1
+                ? 'opacity-30 cursor-not-allowed'
+                : 'hover:bg-white/20 active:bg-white/30 cursor-pointer'
+            ]"
+            @click.stop="handleMoveDown(eventType.id)"
+          >
+            <ArrowDown class="w-4 h-4" />
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- Quantity Stepper Bottom Sheet Modal -->
@@ -127,7 +267,6 @@ function handleDismiss() {
     />
 
     <!-- Undo Toast Notification -->
-
     <UndoToast
       v-model="showUndoToast"
       :occurrence-id="lastLoggedOccurrence?.id"

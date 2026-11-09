@@ -130,4 +130,71 @@ describe('SettingsView - Event Type Management', () => {
     expect(decafSubtype).toBeDefined()
     expect(decafSubtype?.pointOverride).toBe(1)
   })
+
+  it('allows archiving an event type from the editor modal and displays it in the collapsible Archived section', async () => {
+    const wrapper = mount(SettingsView)
+
+    // Initially 5 active event types, 0 archived
+    expect(store.activeEventTypes).toHaveLength(5)
+    expect(store.archivedEventTypes).toHaveLength(0)
+
+    // Open editor for 'Glass of Water'
+    const waterItem = wrapper.findAllComponents({ name: 'EventTypeListItem' })
+      .find(c => c.props('eventType').id === 'seed-et-water')
+    await waterItem!.find('[data-testid="edit-event-type-btn"]').trigger('click')
+
+    // Click archive in modal and confirm
+    await wrapper.find('[data-testid="archive-event-type-btn"]').trigger('click')
+    await wrapper.find('[data-testid="confirm-archive-btn"]').trigger('click')
+
+    // Store state verified
+    expect(store.activeEventTypes).toHaveLength(4)
+    expect(store.archivedEventTypes).toHaveLength(1)
+    expect(store.archivedEventTypes[0].id).toBe('seed-et-water')
+
+    // The Archived Event Types collapsible section should now exist
+    const archivedSection = wrapper.find('[data-testid="archived-event-types-section"]')
+    expect(archivedSection.exists()).toBe(true)
+    expect(archivedSection.text()).toContain('Archived Event Types (1)')
+
+    // Click toggle to expand archived section
+    const toggleBtn = wrapper.find('[data-testid="toggle-archived-section-btn"]')
+    await toggleBtn.trigger('click')
+
+    // Archived item rendered in the list
+    expect(wrapper.find('[data-testid="unarchive-event-type-btn"]').exists()).toBe(true)
+
+    // Click restore
+    await wrapper.find('[data-testid="unarchive-event-type-btn"]').trigger('click')
+
+    // Restored in store
+    expect(store.activeEventTypes).toHaveLength(5)
+    expect(store.archivedEventTypes).toHaveLength(0)
+  })
+
+  it('allows moving event types up and down to reorder them', async () => {
+    const wrapper = mount(SettingsView)
+
+    const initialFirstId = store.activeEventTypes[0].id
+    const initialSecondId = store.activeEventTypes[1].id
+
+    // Find move down button on first item
+    const firstItem = wrapper.findAllComponents({ name: 'EventTypeListItem' })[0]
+    const moveDownBtn = firstItem.find('[data-testid="move-down-event-type-btn"]')
+    expect(moveDownBtn.exists()).toBe(true)
+
+    await moveDownBtn.trigger('click')
+
+    // Store order swapped
+    expect(store.activeEventTypes[0].id).toBe(initialSecondId)
+    expect(store.activeEventTypes[1].id).toBe(initialFirstId)
+
+    // Now move the second item up
+    const newSecondItem = wrapper.findAllComponents({ name: 'EventTypeListItem' })[1]
+    const moveUpBtn = newSecondItem.find('[data-testid="move-up-event-type-btn"]')
+    await moveUpBtn.trigger('click')
+
+    expect(store.activeEventTypes[0].id).toBe(initialFirstId)
+    expect(store.activeEventTypes[1].id).toBe(initialSecondId)
+  })
 })

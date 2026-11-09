@@ -10,7 +10,9 @@ import {
   Pencil,
   ArrowUp,
   ArrowDown,
-  Layers
+  Layers,
+  Archive,
+  AlertTriangle
 } from 'lucide-vue-next'
 import type { EventType, TaxonomyNode, ColorBadge, CreateEventTypeDto, Subtype } from '@/types/domain'
 import { generateId } from '@/utils/id'
@@ -29,6 +31,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void
   (e: 'save', payload: CreateEventTypeDto): void
+  (e: 'archive', eventTypeId: string): void
 }>()
 
 // Curated list of event type icons
@@ -194,8 +197,26 @@ function getSubtypePointsDisplay(sub: Subtype): string {
 const errorMessage = ref('')
 
 const isEditMode = computed(() => !!props.eventType)
+const isConfirmingArchive = ref(false)
+
+function openArchiveConfirm() {
+  isConfirmingArchive.value = true
+}
+
+function cancelArchiveConfirm() {
+  isConfirmingArchive.value = false
+}
+
+function confirmArchive() {
+  if (props.eventType) {
+    emit('archive', props.eventType.id)
+    isConfirmingArchive.value = false
+    emit('update:modelValue', false)
+  }
+}
 
 function resetForm() {
+  isConfirmingArchive.value = false
   if (props.eventType) {
     name.value = props.eventType.name || ''
     icon.value = props.eventType.icon || 'Activity'
@@ -700,24 +721,81 @@ function handleSubmit() {
         </div>
 
         <!-- Action Buttons -->
-        <div class="flex items-center gap-2.5 pt-3">
-          <button
-            type="button"
-            data-testid="editor-cancel-btn"
-            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            @click="handleClose"
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            data-testid="editor-save-btn"
-            class="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
-          >
-            {{ isEditMode ? 'Save Changes' : 'Create Event Type' }}
-          </button>
+        <div class="space-y-3 pt-3 border-t border-slate-200 dark:border-slate-800">
+          <div class="flex items-center gap-2.5">
+            <button
+              type="button"
+              data-testid="editor-cancel-btn"
+              class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              @click="handleClose"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              data-testid="editor-save-btn"
+              class="flex-1 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900 cursor-pointer"
+            >
+              {{ isEditMode ? 'Save Changes' : 'Create Event Type' }}
+            </button>
+          </div>
+
+          <!-- Archive Event Type Option (Edit Mode Only) -->
+          <div v-if="isEditMode" class="pt-2">
+            <button
+              type="button"
+              data-testid="archive-event-type-btn"
+              class="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 transition-colors cursor-pointer"
+              @click="openArchiveConfirm"
+            >
+              <Archive class="w-4 h-4" />
+              <span>Archive Event Type</span>
+            </button>
+          </div>
         </div>
       </form>
+
+      <!-- Archive Confirmation Dialog Overlay -->
+      <div
+        v-if="isConfirmingArchive"
+        data-testid="archive-confirm-dialog"
+        class="absolute inset-0 z-20 flex items-center justify-center p-5 bg-slate-900/70 backdrop-blur-xs animate-fadeIn"
+      >
+        <div class="w-full max-w-sm bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl space-y-3">
+          <div class="flex items-center gap-3 text-rose-600 dark:text-rose-400">
+            <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50">
+              <AlertTriangle class="w-6 h-6" />
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">
+                Archive {{ eventType?.name }}?
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                This will hide it from the Log screen. Past occurrences, scores, and streak history remain intact.
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 pt-2">
+            <button
+              type="button"
+              data-testid="cancel-archive-btn"
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              @click="cancelArchiveConfirm"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              data-testid="confirm-archive-btn"
+              class="flex-1 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              @click="confirmArchive"
+            >
+              Archive
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </template>

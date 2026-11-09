@@ -254,6 +254,57 @@ describe('EventTypeEditorModal', () => {
     expect(emittedSave.subtypes![1].id).toBe('sub-1')
   })
 
+  it('renders Archive button with confirmation dialog in edit mode', async () => {
+    const wrapper = mount(EventTypeEditorModal, {
+      props: {
+        modelValue: true,
+        eventType: sampleEventType,
+        taxonomyNodes: sampleTaxonomyNodes
+      }
+    })
+
+    // Archive button exists in edit mode
+    const archiveBtn = wrapper.find('[data-testid="archive-event-type-btn"]')
+    expect(archiveBtn.exists()).toBe(true)
+
+    // Confirmation dialog should not be visible initially
+    expect(wrapper.find('[data-testid="archive-confirm-dialog"]').exists()).toBe(false)
+
+    // Click archive button
+    await archiveBtn.trigger('click')
+
+    // Confirmation dialog appears
+    const confirmDialog = wrapper.find('[data-testid="archive-confirm-dialog"]')
+    expect(confirmDialog.exists()).toBe(true)
+    expect(confirmDialog.text()).toContain('Archive Glass of Water?')
+    expect(confirmDialog.text()).toContain('hide it from the Log screen')
+
+    // Cancel confirmation
+    await wrapper.find('[data-testid="cancel-archive-btn"]').trigger('click')
+    expect(wrapper.find('[data-testid="archive-confirm-dialog"]').exists()).toBe(false)
+    expect(wrapper.emitted('archive')).toBeFalsy()
+
+    // Open again and confirm archive
+    await archiveBtn.trigger('click')
+    await wrapper.find('[data-testid="confirm-archive-btn"]').trigger('click')
+
+    expect(wrapper.emitted('archive')).toBeTruthy()
+    expect(wrapper.emitted('archive')![0]).toEqual(['et-1'])
+    expect(wrapper.emitted('update:modelValue')![0]).toEqual([false])
+  })
+
+  it('does not render Archive button in create mode', () => {
+    const wrapper = mount(EventTypeEditorModal, {
+      props: {
+        modelValue: true,
+        eventType: null,
+        taxonomyNodes: sampleTaxonomyNodes
+      }
+    })
+
+    expect(wrapper.find('[data-testid="archive-event-type-btn"]').exists()).toBe(false)
+  })
+
   it('validates required name field and prevents submitting when empty', async () => {
     const wrapper = mount(EventTypeEditorModal, {
       props: {

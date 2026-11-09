@@ -66,4 +66,65 @@ describe('EventTypeListItem', () => {
     expect(wrapper.emitted('edit')).toBeTruthy()
     expect(wrapper.emitted('edit')![0]).toEqual([sampleEventType])
   })
+
+  it('renders reorder controls when reorderable prop is true and emits move-up and move-down', async () => {
+    const wrapper = mount(EventTypeListItem, {
+      props: {
+        eventType: sampleEventType,
+        reorderable: true,
+        canMoveUp: true,
+        canMoveDown: true
+      }
+    })
+
+    const moveUpBtn = wrapper.find('[data-testid="move-up-event-type-btn"]')
+    const moveDownBtn = wrapper.find('[data-testid="move-down-event-type-btn"]')
+
+    expect(moveUpBtn.exists()).toBe(true)
+    expect(moveDownBtn.exists()).toBe(true)
+
+    await moveUpBtn.trigger('click')
+    expect(wrapper.emitted('move-up')).toBeTruthy()
+    expect(wrapper.emitted('move-up')![0]).toEqual(['et-1'])
+
+    await moveDownBtn.trigger('click')
+    expect(wrapper.emitted('move-down')).toBeTruthy()
+    expect(wrapper.emitted('move-down')![0]).toEqual(['et-1'])
+  })
+
+  it('disables move up when canMoveUp is false, and disables move down when canMoveDown is false', () => {
+    const wrapper = mount(EventTypeListItem, {
+      props: {
+        eventType: sampleEventType,
+        reorderable: true,
+        canMoveUp: false,
+        canMoveDown: false
+      }
+    })
+
+    const moveUpBtn = wrapper.find<HTMLButtonElement>('[data-testid="move-up-event-type-btn"]')
+    const moveDownBtn = wrapper.find<HTMLButtonElement>('[data-testid="move-down-event-type-btn"]')
+
+    expect(moveUpBtn.element.disabled).toBe(true)
+    expect(moveDownBtn.element.disabled).toBe(true)
+  })
+
+  it('renders unarchive button when isArchived is true and emits unarchive', async () => {
+    const archivedEventType = { ...sampleEventType, archived: true }
+    const wrapper = mount(EventTypeListItem, {
+      props: {
+        eventType: archivedEventType,
+        isArchived: true
+      }
+    })
+
+    const unarchiveBtn = wrapper.find('[data-testid="unarchive-event-type-btn"]')
+    expect(unarchiveBtn.exists()).toBe(true)
+    expect(unarchiveBtn.text()).toContain('Restore')
+
+    // In archived view, edit button shouldn't be prominent or unarchive should emit 'unarchive'
+    await unarchiveBtn.trigger('click')
+    expect(wrapper.emitted('unarchive')).toBeTruthy()
+    expect(wrapper.emitted('unarchive')![0]).toEqual(['et-1'])
+  })
 })

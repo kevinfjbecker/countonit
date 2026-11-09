@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { Plus, Sliders } from 'lucide-vue-next'
+import { Plus, Sliders, Archive, ChevronDown, ChevronRight } from 'lucide-vue-next'
 import { useTrackerStore } from '@/stores/tracker'
 import type { EventType, CreateEventTypeDto, UpdateEventTypeDto } from '@/types/domain'
 import EventTypeListItem from '@/components/settings/EventTypeListItem.vue'
@@ -9,7 +9,14 @@ import EventTypeEditorModal from '@/components/settings/EventTypeEditorModal.vue
 const store = useTrackerStore()
 
 const activeEventTypes = computed(() => store.activeEventTypes)
+const archivedEventTypes = computed(() => store.archivedEventTypes)
 const taxonomyNodes = computed(() => store.taxonomyNodes)
+
+const isArchivedSectionOpen = ref(false)
+
+function toggleArchivedSection() {
+  isArchivedSectionOpen.value = !isArchivedSectionOpen.value
+}
 
 // Modal state
 const isModalOpen = ref(false)
@@ -31,6 +38,22 @@ async function handleSave(dto: CreateEventTypeDto | UpdateEventTypeDto) {
   } else {
     await store.addEventType(dto as CreateEventTypeDto)
   }
+}
+
+async function handleArchive(id: string) {
+  await store.archiveEventType(id)
+}
+
+async function handleUnarchive(id: string) {
+  await store.unarchiveEventType(id)
+}
+
+async function handleMoveUp(id: string) {
+  await store.moveActiveEventType(id, 'up')
+}
+
+async function handleMoveDown(id: string) {
+  await store.moveActiveEventType(id, 'down')
 }
 </script>
 
@@ -85,15 +108,63 @@ async function handleSave(dto: CreateEventTypeDto | UpdateEventTypeDto) {
         </p>
       </div>
 
-      <!-- List of Event Types -->
+      <!-- List of Active Event Types with Move Up / Move Down -->
       <div v-else class="space-y-2.5">
         <EventTypeListItem
-          v-for="eventType in activeEventTypes"
+          v-for="(eventType, index) in activeEventTypes"
           :key="eventType.id"
           :event-type="eventType"
           :taxonomy-path="store.getTaxonomyPath(eventType.taxonomyNodeId)"
+          :reorderable="true"
+          :can-move-up="index > 0"
+          :can-move-down="index < activeEventTypes.length - 1"
           @edit="openEditModal"
+          @move-up="handleMoveUp"
+          @move-down="handleMoveDown"
         />
+      </div>
+    </section>
+
+    <!-- Archived Event Types Collapsible Section -->
+    <section
+      v-if="archivedEventTypes.length > 0"
+      data-testid="archived-event-types-section"
+      class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3"
+    >
+      <button
+        type="button"
+        data-testid="toggle-archived-section-btn"
+        class="flex items-center justify-between w-full px-2 py-1.5 text-left rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors cursor-pointer group"
+        @click="toggleArchivedSection"
+      >
+        <div class="flex items-center gap-2">
+          <Archive class="w-4 h-4 text-slate-500 dark:text-slate-400" />
+          <h2 class="text-sm font-bold text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-slate-100 transition-colors">
+            Archived Event Types ({{ archivedEventTypes.length }})
+          </h2>
+        </div>
+        <component
+          :is="isArchivedSectionOpen ? ChevronDown : ChevronRight"
+          class="w-4 h-4 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors"
+        />
+      </button>
+
+      <!-- Collapsed / Expanded Content -->
+      <div v-if="isArchivedSectionOpen" class="space-y-2.5 pt-1 pl-1">
+        <p class="text-xs text-slate-500 dark:text-slate-400 px-1">
+          Archived event types are hidden from the Quick Log grid. Past occurrences and point history are preserved.
+        </p>
+
+        <div class="space-y-2.5">
+          <EventTypeListItem
+            v-for="eventType in archivedEventTypes"
+            :key="eventType.id"
+            :event-type="eventType"
+            :taxonomy-path="store.getTaxonomyPath(eventType.taxonomyNodeId)"
+            :is-archived="true"
+            @unarchive="handleUnarchive"
+          />
+        </div>
       </div>
     </section>
 
@@ -103,6 +174,7 @@ async function handleSave(dto: CreateEventTypeDto | UpdateEventTypeDto) {
       :event-type="selectedEventType"
       :taxonomy-nodes="taxonomyNodes"
       @save="handleSave"
+      @archive="handleArchive"
     />
   </div>
 </template>
