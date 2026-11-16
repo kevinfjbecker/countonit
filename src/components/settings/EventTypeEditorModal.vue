@@ -16,6 +16,7 @@ import {
 } from 'lucide-vue-next'
 import type { EventType, TaxonomyNode, ColorBadge, CreateEventTypeDto, Subtype } from '@/types/domain'
 import { generateId } from '@/utils/id'
+import { getTaxonomyPathOptions } from '@/utils/taxonomy'
 
 interface Props {
   modelValue: boolean
@@ -33,6 +34,10 @@ const emit = defineEmits<{
   (e: 'save', payload: CreateEventTypeDto): void
   (e: 'archive', eventTypeId: string): void
 }>()
+
+const taxonomyOptions = computed(() => {
+  return getTaxonomyPathOptions(props.taxonomyNodes, ' / ')
+})
 
 // Curated list of event type icons
 const AVAILABLE_ICONS = [
@@ -498,11 +503,11 @@ function handleSubmit() {
           >
             <option :value="null">None (Unassigned)</option>
             <option
-              v-for="node in taxonomyNodes"
-              :key="node.id"
-              :value="node.id"
+              v-for="opt in taxonomyOptions"
+              :key="opt.id"
+              :value="opt.id"
             >
-              {{ node.name }}
+              {{ opt.label }}
             </option>
           </select>
         </div>

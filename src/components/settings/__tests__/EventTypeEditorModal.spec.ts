@@ -58,6 +58,49 @@ describe('EventTypeEditorModal', () => {
     expect(unitInput.element.value).toBe('times')
   })
 
+  it('renders hierarchical taxonomy paths in dropdown options', () => {
+    const hierarchicalNodes: TaxonomyNode[] = [
+      {
+        id: 'tax-root',
+        name: 'Health',
+        parentId: null,
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z'
+      },
+      {
+        id: 'tax-child',
+        name: 'Exercise',
+        parentId: 'tax-root',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z'
+      },
+      {
+        id: 'tax-grandchild',
+        name: 'Calisthenics',
+        parentId: 'tax-child',
+        createdAt: '2026-01-01T00:00:00Z',
+        updatedAt: '2026-01-01T00:00:00Z'
+      }
+    ]
+
+    const wrapper = mount(EventTypeEditorModal, {
+      props: {
+        modelValue: true,
+        eventType: null,
+        taxonomyNodes: hierarchicalNodes
+      }
+    })
+
+    const select = wrapper.find('[data-testid="event-type-taxonomy-select"]')
+    const options = select.findAll('option')
+    // Option 0: None (Unassigned)
+    expect(options[0].text()).toContain('None (Unassigned)')
+    // Hierarchy paths
+    expect(options[1].text()).toBe('Health')
+    expect(options[2].text()).toBe('Health / Exercise')
+    expect(options[3].text()).toBe('Health / Exercise / Calisthenics')
+  })
+
   it('renders modal with pre-populated values in edit mode', () => {
     const wrapper = mount(EventTypeEditorModal, {
       props: {

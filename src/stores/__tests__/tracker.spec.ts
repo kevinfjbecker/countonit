@@ -297,11 +297,34 @@ describe('useTrackerStore', () => {
     expect(store.getTaxonomyPath(grandchild.id)).toBe('Health > Exercise > Calisthenics')
   })
 
+  it('prevents cycles and invalid parent relationships in taxonomy hierarchy', async () => {
+    const store = useTrackerStore()
+    await store.initialize(inMemoryAdapter)
+
+    const root = await store.addTaxonomyNode({ name: 'Root' })
+    const child = await store.addTaxonomyNode({ name: 'Child', parentId: root.id })
+    const grandchild = await store.addTaxonomyNode({ name: 'Grandchild', parentId: child.id })
+
+    // Self-parenting attempt should be rejected (throw Error)
+    await expect(store.updateTaxonomyNode(root.id, { parentId: root.id })).rejects.toThrow()
+
+    // Direct cycle attempt (child becomes parent of root) should be rejected
+    await expect(store.updateTaxonomyNode(root.id, { parentId: child.id })).rejects.toThrow()
+
+    // Indirect cycle attempt (grandchild becomes parent of root) should be rejected
+    await expect(store.updateTaxonomyNode(root.id, { parentId: grandchild.id })).rejects.toThrow()
+
+    // Non-existent parentId should be rejected
+    await expect(store.updateTaxonomyNode(child.id, { parentId: 'non-existent-id' })).rejects.toThrow()
+    await expect(store.addTaxonomyNode({ name: 'Invalid', parentId: 'non-existent-id' })).rejects.toThrow()
+  })
+
   it('cleans up taxonomy references when a Taxonomy Node is deleted', async () => {
     const store = useTrackerStore()
     await store.initialize(inMemoryAdapter)
 
     const category = await store.addTaxonomyNode({ name: 'Fitness' })
+    const subCategory = await store.addTaxonomyNode({ name: 'Cardio', parentId: category.id })
     const eventType = await store.addEventType({
       name: 'Jogging',
       icon: 'Flame',
@@ -310,11 +333,25 @@ describe('useTrackerStore', () => {
       defaultUnit: 'km',
       taxonomyNodeId: category.id
     })
+    const childEventType = await store.addEventType({
+      name: 'HIIT',
+      icon: 'Flame',
+      colorBadge: 'rose',
+      basePoints: 15,
+      defaultUnit: 'min',
+      taxonomyNodeId: subCategory.id
+    })
 
     expect(store.getEventTypeById(eventType.id)?.taxonomyNodeId).toBe(category.id)
+    expect(store.getEventTypeById(childEventType.id)?.taxonomyNodeId).toBe(subCategory.id)
 
+    // Default cascade behavior: unassigns event types, and reparents direct children to null (or we test node deletion)
     await store.deleteTaxonomyNode(category.id)
     expect(store.getEventTypeById(eventType.id)?.taxonomyNodeId).toBeNull()
+    // subCategory had parentId category.id, should now have parentId null
+    expect(store.getTaxonomyNodeById(subCategory.id)?.parentId).toBeNull()
+    // childEventType linked to subCategory is unaffected
+    expect(store.getEventTypeById(childEventType.id)?.taxonomyNodeId).toBe(subCategory.id)
   })
 
   it('logs, updates, and undoes occurrences', async () => {

@@ -197,4 +197,100 @@ describe('SettingsView - Event Type Management', () => {
     expect(store.activeEventTypes[0].id).toBe(initialFirstId)
     expect(store.activeEventTypes[1].id).toBe(initialSecondId)
   })
+
+  describe('Taxonomy Tree Editor in Settings', () => {
+    it('renders the taxonomy tree section with seeded nodes', () => {
+      const wrapper = mount(SettingsView)
+
+      expect(wrapper.find('[data-testid="taxonomy-tree-section"]').exists()).toBe(true)
+      expect(wrapper.text()).toContain('Taxonomy Tree')
+      expect(wrapper.find('[data-testid="add-root-taxonomy-btn"]').exists()).toBe(true)
+
+      // Seeded root and child nodes should appear in tree items
+      expect(wrapper.text()).toContain('Health')
+      expect(wrapper.text()).toContain('Hydration')
+      expect(wrapper.text()).toContain('Fitness')
+      expect(wrapper.text()).toContain('Hygiene')
+    })
+
+    it('creates a new root taxonomy node via Add Root modal', async () => {
+      const wrapper = mount(SettingsView)
+
+      const addRootBtn = wrapper.find('[data-testid="add-root-taxonomy-btn"]')
+      await addRootBtn.trigger('click')
+
+      expect(wrapper.find('[data-testid="taxonomy-node-modal"]').exists()).toBe(true)
+
+      await wrapper.find('[data-testid="taxonomy-node-name-input"]').setValue('Productivity')
+      const form = wrapper.find('[data-testid="taxonomy-node-modal"] form')
+      await form.trigger('submit.prevent')
+
+      // Modal closed
+      expect(wrapper.find('[data-testid="taxonomy-node-modal"]').exists()).toBe(false)
+
+      // Store updated
+      const created = store.taxonomyNodes.find(n => n.name === 'Productivity')
+      expect(created).toBeDefined()
+      expect(created?.parentId).toBeNull()
+
+      // Rendered in UI
+      expect(wrapper.text()).toContain('Productivity')
+    })
+
+    it('creates a child taxonomy node under an existing parent', async () => {
+      const wrapper = mount(SettingsView)
+
+      const healthNode = store.taxonomyNodes.find(n => n.name === 'Health')!
+      const addChildBtn = wrapper.find(`[data-testid="add-child-node-btn-${healthNode.id}"]`)
+      expect(addChildBtn.exists()).toBe(true)
+      await addChildBtn.trigger('click')
+
+      expect(wrapper.find('[data-testid="taxonomy-node-modal"]').exists()).toBe(true)
+      expect(wrapper.find('#taxonomy-modal-title').text()).toContain('Add Child to "Health"')
+
+      await wrapper.find('[data-testid="taxonomy-node-name-input"]').setValue('Sleep')
+      const form = wrapper.find('[data-testid="taxonomy-node-modal"] form')
+      await form.trigger('submit.prevent')
+
+      const created = store.taxonomyNodes.find(n => n.name === 'Sleep')
+      expect(created).toBeDefined()
+      expect(created?.parentId).toBe(healthNode.id)
+      expect(wrapper.text()).toContain('Sleep')
+    })
+
+    it('edits an existing taxonomy node', async () => {
+      const wrapper = mount(SettingsView)
+
+      const fitnessNode = store.taxonomyNodes.find(n => n.name === 'Fitness')!
+      const editBtn = wrapper.find(`[data-testid="edit-node-btn-${fitnessNode.id}"]`)
+      await editBtn.trigger('click')
+
+      expect(wrapper.find('[data-testid="taxonomy-node-modal"]').exists()).toBe(true)
+      expect(wrapper.find('#taxonomy-modal-title').text()).toContain('Edit Taxonomy Node')
+
+      await wrapper.find('[data-testid="taxonomy-node-name-input"]').setValue('Strength & Fitness')
+      const form = wrapper.find('[data-testid="taxonomy-node-modal"] form')
+      await form.trigger('submit.prevent')
+
+      expect(store.getTaxonomyNodeById(fitnessNode.id)?.name).toBe('Strength & Fitness')
+      expect(wrapper.text()).toContain('Strength & Fitness')
+    })
+
+    it('deletes a taxonomy node with confirmation', async () => {
+      const wrapper = mount(SettingsView)
+
+      const hygieneNode = store.taxonomyNodes.find(n => n.name === 'Hygiene')!
+      const deleteBtn = wrapper.find(`[data-testid="delete-node-btn-${hygieneNode.id}"]`)
+      await deleteBtn.trigger('click')
+
+      expect(wrapper.find('[data-testid="delete-taxonomy-modal"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="cascade-warning"]').exists()).toBe(true) // Has Floss Teeth and Haircut linked
+
+      const confirmBtn = wrapper.find('[data-testid="confirm-delete-taxonomy-btn"]')
+      await confirmBtn.trigger('click')
+
+      expect(store.getTaxonomyNodeById(hygieneNode.id)).toBeUndefined()
+      expect(wrapper.find(`[data-testid="taxonomy-tree-item-${hygieneNode.id}"]`).exists()).toBe(false)
+    })
+  })
 })

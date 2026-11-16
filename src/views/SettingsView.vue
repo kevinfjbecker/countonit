@@ -1,16 +1,29 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { Plus, Sliders, Archive, ChevronDown, ChevronRight } from 'lucide-vue-next'
+import { Plus, Sliders, Archive, ChevronDown, ChevronRight, Network } from 'lucide-vue-next'
 import { useTrackerStore } from '@/stores/tracker'
-import type { EventType, CreateEventTypeDto, UpdateEventTypeDto } from '@/types/domain'
+import type {
+  EventType,
+  CreateEventTypeDto,
+  UpdateEventTypeDto,
+  TaxonomyNode,
+  CreateTaxonomyNodeDto,
+  UpdateTaxonomyNodeDto
+} from '@/types/domain'
 import EventTypeListItem from '@/components/settings/EventTypeListItem.vue'
 import EventTypeEditorModal from '@/components/settings/EventTypeEditorModal.vue'
+import TaxonomyTreeItem from '@/components/settings/TaxonomyTreeItem.vue'
+import TaxonomyNodeModal from '@/components/settings/TaxonomyNodeModal.vue'
+import DeleteTaxonomyNodeModal from '@/components/settings/DeleteTaxonomyNodeModal.vue'
+import { buildTaxonomyTree } from '@/utils/taxonomy'
 
 const store = useTrackerStore()
 
 const activeEventTypes = computed(() => store.activeEventTypes)
 const archivedEventTypes = computed(() => store.archivedEventTypes)
+const allEventTypes = computed(() => store.eventTypes)
 const taxonomyNodes = computed(() => store.taxonomyNodes)
+const taxonomyTree = computed(() => buildTaxonomyTree(store.taxonomyNodes))
 
 const isArchivedSectionOpen = ref(false)
 
@@ -18,7 +31,7 @@ function toggleArchivedSection() {
   isArchivedSectionOpen.value = !isArchivedSectionOpen.value
 }
 
-// Modal state
+// Event Type Modal state
 const isModalOpen = ref(false)
 const selectedEventType = ref<EventType | null>(null)
 
@@ -54,6 +67,55 @@ async function handleMoveUp(id: string) {
 
 async function handleMoveDown(id: string) {
   await store.moveActiveEventType(id, 'down')
+}
+
+// Taxonomy Node Modal state
+const isTaxonomyModalOpen = ref(false)
+const taxonomyModalMode = ref<'create' | 'edit'>('create')
+const selectedTaxonomyNode = ref<TaxonomyNode | null>(null)
+const parentContextTaxonomyNode = ref<TaxonomyNode | null>(null)
+
+// Delete Taxonomy Modal state
+const isDeleteTaxonomyModalOpen = ref(false)
+const nodeToDelete = ref<TaxonomyNode | null>(null)
+
+function openAddRootTaxonomyModal() {
+  taxonomyModalMode.value = 'create'
+  selectedTaxonomyNode.value = null
+  parentContextTaxonomyNode.value = null
+  isTaxonomyModalOpen.value = true
+}
+
+function handleAddChildTaxonomy(parentNode: TaxonomyNode) {
+  taxonomyModalMode.value = 'create'
+  selectedTaxonomyNode.value = null
+  parentContextTaxonomyNode.value = parentNode
+  isTaxonomyModalOpen.value = true
+}
+
+function handleEditTaxonomy(node: TaxonomyNode) {
+  taxonomyModalMode.value = 'edit'
+  selectedTaxonomyNode.value = node
+  parentContextTaxonomyNode.value = null
+  isTaxonomyModalOpen.value = true
+}
+
+function handleDeleteTaxonomy(node: TaxonomyNode) {
+  nodeToDelete.value = node
+  isDeleteTaxonomyModalOpen.value = true
+}
+
+async function handleSaveTaxonomy(dto: CreateTaxonomyNodeDto | UpdateTaxonomyNodeDto) {
+  if (taxonomyModalMode.value === 'edit' && selectedTaxonomyNode.value) {
+    await store.updateTaxonomyNode(selectedTaxonomyNode.value.id, dto)
+  } else {
+    await store.addTaxonomyNode(dto as CreateTaxonomyNodeDto)
+  }
+}
+
+async function handleConfirmDeleteTaxonomy(nodeId: string) {
+  await store.deleteTaxonomyNode(nodeId)
+  nodeToDelete.value = null
 }
 </script>
 
@@ -175,6 +237,80 @@ async function handleMoveDown(id: string) {
       :taxonomy-nodes="taxonomyNodes"
       @save="handleSave"
       @archive="handleArchive"
+    />
+
+    <!-- Taxonomy Tree Management Section -->
+    <section data-testid="taxonomy-tree-section" class="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <div class="flex items-center gap-2">
+          <Network class="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+          <h2 class="text-base font-bold text-slate-800 dark:text-slate-200">
+            Taxonomy Tree
+          </h2>
+          <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+            {{ taxonomyNodes.length }}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          data-testid="add-root-taxonomy-btn"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-2xs transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:focus:ring-offset-slate-900"
+          @click="openAddRootTaxonomyModal"
+        >
+          <Plus class="w-3.5 h-3.5" />
+          <span>Add Root</span>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-500 dark:text-slate-400 px-1">
+        Organize your habits and activities into hierarchical paths (e.g. Health &gt; Exercise &gt; Calisthenics) for rolled up dashboard insights.
+      </p>
+
+      <!-- Empty State -->
+      <div
+        v-if="taxonomyNodes.length === 0"
+        class="flex flex-col items-center justify-center p-8 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 text-center space-y-2"
+      >
+        <p class="text-sm font-semibold text-slate-700 dark:text-slate-300">
+          No taxonomy nodes configured
+        </p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 max-w-xs">
+          Click "Add Root" to create your first top-level taxonomy branch.
+        </p>
+      </div>
+
+      <!-- Nested Tree View -->
+      <div v-else class="space-y-2">
+        <TaxonomyTreeItem
+          v-for="treeNode in taxonomyTree"
+          :key="treeNode.id"
+          :node="treeNode"
+          :event-types="allEventTypes"
+          @add-child="handleAddChildTaxonomy"
+          @edit="handleEditTaxonomy"
+          @delete="handleDeleteTaxonomy"
+        />
+      </div>
+    </section>
+
+    <!-- Taxonomy Node Modal (Create/Edit) -->
+    <TaxonomyNodeModal
+      v-model="isTaxonomyModalOpen"
+      :mode="taxonomyModalMode"
+      :node-to-edit="selectedTaxonomyNode"
+      :parent-context-node="parentContextTaxonomyNode"
+      :taxonomy-nodes="taxonomyNodes"
+      @save="handleSaveTaxonomy"
+    />
+
+    <!-- Delete Taxonomy Node Confirmation Modal -->
+    <DeleteTaxonomyNodeModal
+      v-model="isDeleteTaxonomyModalOpen"
+      :node="nodeToDelete"
+      :all-nodes="taxonomyNodes"
+      :all-event-types="allEventTypes"
+      @confirm="handleConfirmDeleteTaxonomy"
     />
   </div>
 </template>

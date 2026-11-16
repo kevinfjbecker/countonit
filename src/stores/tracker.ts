@@ -20,6 +20,7 @@ import type { StorageAdapter, AppStatePayload } from '@/types/storage'
 import { STORAGE_KEY_APP_STATE, createDefaultStorageAdapter } from '@/storage'
 import { buildStarterSeed } from './seed'
 import { generateId } from '@/utils/id'
+import { wouldCreateTaxonomyCycle } from '@/utils/taxonomy'
 
 export function getLocalDateString(isoOrDate: string | Date = new Date()): string {
   const d = typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate
@@ -603,6 +604,13 @@ export const useTrackerStore = defineStore('tracker', {
     },
 
     async addTaxonomyNode(dto: CreateTaxonomyNodeDto): Promise<TaxonomyNode> {
+      if (dto.parentId) {
+        const parentExists = this.taxonomyNodes.some(n => n.id === dto.parentId)
+        if (!parentExists) {
+          throw new Error(`Parent taxonomy node with id '${dto.parentId}' does not exist`)
+        }
+      }
+
       const now = new Date().toISOString()
       const node: TaxonomyNode = {
         id: generateId(),
@@ -624,6 +632,21 @@ export const useTrackerStore = defineStore('tracker', {
     ): Promise<TaxonomyNode | null> {
       const index = this.taxonomyNodes.findIndex(t => t.id === id)
       if (index === -1) return null
+
+      if (dto.parentId !== undefined && dto.parentId !== null) {
+        if (dto.parentId === id) {
+          throw new Error('A taxonomy node cannot be its own parent')
+        }
+
+        const parentExists = this.taxonomyNodes.some(n => n.id === dto.parentId)
+        if (!parentExists) {
+          throw new Error(`Parent taxonomy node with id '${dto.parentId}' does not exist`)
+        }
+
+        if (wouldCreateTaxonomyCycle(this.taxonomyNodes, id, dto.parentId)) {
+          throw new Error('Cannot set parent: cycle detected in taxonomy tree')
+        }
+      }
 
       const current = this.taxonomyNodes[index]
       const updated: TaxonomyNode = {
