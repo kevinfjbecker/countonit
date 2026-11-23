@@ -9,8 +9,13 @@ const {
   todayPoints,
   dailyPointGoalValue,
   dailyPointProgressPercentage,
-  isDailyGoalAchieved
+  isDailyGoalAchieved,
+  isDailyPointGoalCelebrationEnabled
 } = storeToRefs(store)
+
+const isCelebrationVisible = computed(() => {
+  return isDailyGoalAchieved.value && isDailyPointGoalCelebrationEnabled.value
+})
 
 const pointsRemaining = computed(() => {
   const remaining = dailyPointGoalValue.value - todayPoints.value
@@ -40,7 +45,7 @@ const strokeDashoffset = computed(() => {
   >
     <!-- Background Glow Effect on Completion -->
     <div
-      v-if="isDailyGoalAchieved"
+      v-if="isCelebrationVisible"
       class="absolute -right-12 -top-12 w-48 h-48 bg-emerald-500/10 rounded-full blur-2xl pointer-events-none"
     />
 
@@ -72,13 +77,22 @@ const strokeDashoffset = computed(() => {
         <!-- Status & Celebration Badges -->
         <div>
           <div
-            v-if="isDailyGoalAchieved"
+            v-if="isCelebrationVisible"
             data-testid="goal-achieved-badge"
             class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shadow-2xs animate-pulse"
           >
             <CheckCircle2 class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Goal Achieved!</span>
             <Sparkles class="w-3 h-3 text-amber-500" />
+          </div>
+
+          <div
+            v-else-if="isDailyGoalAchieved"
+            data-testid="goal-achieved-badge-simple"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 text-emerald-700 dark:text-emerald-300 text-xs font-semibold shadow-2xs"
+          >
+            <CheckCircle2 class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>Goal Achieved!</span>
           </div>
 
           <div

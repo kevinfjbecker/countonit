@@ -445,12 +445,30 @@ describe('useTrackerStore', () => {
     await store.initialize(inMemoryAdapter)
 
     expect(store.dailyPointGoalValue).toBe(50)
-    await store.setDailyPointGoal(100)
+    expect(store.dailyPointGoal?.celebrationEnabled).toBe(true)
+
+    await store.setDailyPointGoal(100, false)
     expect(store.dailyPointGoalValue).toBe(100)
+    expect(store.dailyPointGoal?.celebrationEnabled).toBe(false)
 
     const persisted = await inMemoryAdapter.getItem<AppStatePayload>(STORAGE_KEY_APP_STATE)
     const dailyGoal = persisted?.goals.find(g => g.type === 'daily_points')
     expect(dailyGoal?.targetValue).toBe(100)
+    expect(dailyGoal?.celebrationEnabled).toBe(false)
+
+    // Updating only celebrationEnabled or keeping it unchanged when not passed
+    await store.setDailyPointGoal(75)
+    expect(store.dailyPointGoalValue).toBe(75)
+    expect(store.dailyPointGoal?.celebrationEnabled).toBe(false)
+
+    await store.setDailyPointGoalCelebration(true)
+    expect(store.dailyPointGoal?.celebrationEnabled).toBe(true)
+    expect(store.isDailyPointGoalCelebrationEnabled).toBe(true)
+
+    // Validation against invalid goals
+    await expect(store.setDailyPointGoal(0)).rejects.toThrow('positive integer')
+    await expect(store.setDailyPointGoal(-10)).rejects.toThrow('positive integer')
+    await expect(store.setDailyPointGoal(12.5)).rejects.toThrow('positive integer')
   })
 
   it('exports and replaces entire state via importState', async () => {

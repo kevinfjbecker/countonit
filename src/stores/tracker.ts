@@ -134,6 +134,10 @@ export const useTrackerStore = defineStore('tracker', {
       return this.dailyPointGoal?.targetValue ?? 50
     },
 
+    isDailyPointGoalCelebrationEnabled(): boolean {
+      return this.dailyPointGoal?.celebrationEnabled ?? true
+    },
+
     dailyPointProgressPercentage(): number {
       if (this.dailyPointGoalValue <= 0) return 0
       return Math.floor((this.todayPoints / this.dailyPointGoalValue) * 100)
@@ -770,23 +774,34 @@ export const useTrackerStore = defineStore('tracker', {
       return updated
     },
 
-    async setDailyPointGoal(targetValue: number): Promise<void> {
+    async setDailyPointGoal(targetValue: number, celebrationEnabled?: boolean): Promise<void> {
+      if (!Number.isInteger(targetValue) || targetValue <= 0) {
+        throw new Error('Daily point goal must be a positive integer greater than 0.')
+      }
+
       const now = new Date().toISOString()
       const existing = this.goals.find(g => g.type === 'daily_points')
       if (existing) {
         existing.targetValue = targetValue
+        if (celebrationEnabled !== undefined) {
+          existing.celebrationEnabled = celebrationEnabled
+        }
         existing.updatedAt = now
       } else {
         this.goals.push({
           id: generateId(),
           type: 'daily_points',
           targetValue,
-          celebrationEnabled: true,
+          celebrationEnabled: celebrationEnabled ?? true,
           createdAt: now,
           updatedAt: now
         })
       }
       await this.saveToStorage()
+    },
+
+    async setDailyPointGoalCelebration(celebrationEnabled: boolean): Promise<void> {
+      await this.setDailyPointGoal(this.dailyPointGoalValue, celebrationEnabled)
     },
 
     exportState(): AppStatePayload {

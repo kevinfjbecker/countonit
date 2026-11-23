@@ -293,4 +293,22 @@ describe('SettingsView - Event Type Management', () => {
       expect(wrapper.find(`[data-testid="taxonomy-tree-item-${hygieneNode.id}"]`).exists()).toBe(false)
     })
   })
+
+  describe('SettingsView - Daily Goal Section', () => {
+    it('renders daily point goal card and allows changing goal', async () => {
+      const wrapper = mount(SettingsView)
+
+      expect(wrapper.find('[data-testid="daily-goal-settings-card"]').exists()).toBe(true)
+      expect(wrapper.text()).toContain('Daily Point Goal')
+      expect(wrapper.text()).toContain('Current')
+      expect(wrapper.text()).toContain('50 pts')
+
+      // Click preset 100
+      const preset100 = wrapper.find('[data-testid="preset-goal-btn-100"]')
+      await preset100.trigger('click')
+
+      expect(store.dailyPointGoalValue).toBe(100)
+      expect(wrapper.text()).toContain('100 pts')
+    })
+  })
 })

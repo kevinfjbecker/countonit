@@ -103,4 +103,46 @@ describe('DailyPointsSummaryCard.vue', () => {
       expect(wrapper.find('[data-testid="goal-achieved-badge"]').exists()).toBe(false)
     }
   })
+
+  it('immediately updates progress ring and celebration when daily goal is changed', async () => {
+    const store = useTrackerStore()
+    await store.initialize(inMemoryAdapter)
+
+    const eventType = await store.addEventType({
+      name: 'Workout',
+      icon: 'Dumbbell',
+      colorBadge: 'emerald',
+      basePoints: 60,
+      defaultUnit: 'session'
+    })
+
+    await store.logOccurrence({
+      eventTypeId: eventType.id,
+      quantity: 1
+    })
+
+    const wrapper = mount(DailyPointsSummaryCard)
+
+    // With 60 pts and default goal of 50 -> 120% & goal achieved
+    expect(wrapper.text()).toContain('120%')
+    expect(wrapper.find('[data-testid="goal-achieved-badge"]').exists()).toBe(true)
+
+    // Increase goal to 100 -> progress should drop to 60%, celebration badge removed
+    await store.setDailyPointGoal(100)
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.text()).toContain('60%')
+    expect(wrapper.text()).toContain('Goal: 100 pts')
+    expect(wrapper.text()).toContain('40 pts to goal')
+    expect(wrapper.find('[data-testid="goal-achieved-badge"]').exists()).toBe(false)
+
+    // Lower goal to 50 again with celebration disabled
+    await store.setDailyPointGoal(50, false)
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.text()).toContain('120%')
+    // When celebration is disabled, glow/pulse badge is suppressed, simple badge shown
+    expect(wrapper.find('[data-testid="goal-achieved-badge"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="goal-achieved-badge-simple"]').exists()).toBe(true)
+  })
 })

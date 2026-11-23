@@ -15,6 +15,7 @@ import EventTypeEditorModal from '@/components/settings/EventTypeEditorModal.vue
 import TaxonomyTreeItem from '@/components/settings/TaxonomyTreeItem.vue'
 import TaxonomyNodeModal from '@/components/settings/TaxonomyNodeModal.vue'
 import DeleteTaxonomyNodeModal from '@/components/settings/DeleteTaxonomyNodeModal.vue'
+import DailyGoalSettingsCard from '@/components/settings/DailyGoalSettingsCard.vue'
 import { buildTaxonomyTree } from '@/utils/taxonomy'
 
 const store = useTrackerStore()
@@ -132,6 +133,9 @@ async function handleConfirmDeleteTaxonomy(nodeId: string) {
         </p>
       </div>
     </div>
+
+    <!-- Daily Point Goal Configuration Section -->
+    <DailyGoalSettingsCard />
 
     <!-- Event Types Management Section -->
     <section class="space-y-3">
