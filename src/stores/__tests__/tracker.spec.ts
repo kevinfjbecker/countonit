@@ -1116,6 +1116,114 @@ describe('useTrackerStore', () => {
       expect(otherCategory?.percentage).toBe(25)
     })
   })
+
+  describe('importState and exportState', () => {
+    it('exports current state cleanly', async () => {
+      const store = useTrackerStore()
+      await store.initialize(inMemoryAdapter)
+
+      const payload = store.exportState()
+      expect(payload.version).toBe(1)
+      expect(payload.exportedAt).toBeDefined()
+      expect(payload.eventTypes.length).toBe(store.eventTypes.length)
+      expect(payload.taxonomyNodes.length).toBe(store.taxonomyNodes.length)
+      expect(payload.occurrences).toEqual([])
+      expect(payload.goals.length).toBeGreaterThanOrEqual(1)
+      expect(payload.settings).toBeDefined()
+    })
+
+    it('replaces all state cleanly on importState and persists to storage', async () => {
+      const store = useTrackerStore()
+      await store.initialize(inMemoryAdapter)
+
+      const newPayload: AppStatePayload = {
+        version: 1,
+        exportedAt: '2026-11-28T12:00:00.000Z',
+        eventTypes: [
+          {
+            id: 'imported-et-1',
+            name: 'Imported Habit',
+            icon: 'Activity',
+            colorBadge: 'violet',
+            basePoints: 15,
+            defaultUnit: 'session',
+            defaultIncrement: 1,
+            archived: false,
+            createdAt: '2026-11-28T10:00:00.000Z',
+            updatedAt: '2026-11-28T10:00:00.000Z'
+          }
+        ],
+        taxonomyNodes: [
+          {
+            id: 'imported-tax-1',
+            name: 'Imported Tax',
+            parentId: null,
+            createdAt: '2026-11-28T10:00:00.000Z',
+            updatedAt: '2026-11-28T10:00:00.000Z'
+          }
+        ],
+        occurrences: [
+          {
+            id: 'imported-occ-1',
+            eventTypeId: 'imported-et-1',
+            timestamp: '2026-11-28T11:00:00.000Z',
+            quantity: 3,
+            snapshot: {
+              eventTypeName: 'Imported Habit',
+              unit: 'session',
+              basePoints: 15,
+              calculatedPoints: 45,
+              taxonomyNodeId: 'imported-tax-1'
+            },
+            createdAt: '2026-11-28T11:00:00.000Z'
+          }
+        ],
+        goals: [
+          {
+            id: 'imported-goal-1',
+            type: 'daily_points',
+            targetValue: 120,
+            celebrationEnabled: false,
+            createdAt: '2026-11-28T10:00:00.000Z',
+            updatedAt: '2026-11-28T10:00:00.000Z'
+          }
+        ],
+        settings: {
+          theme: 'dark',
+          hapticsEnabled: false,
+          confettiEnabled: false
+        }
+      }
+
+      await store.importState(newPayload)
+
+      // In-memory state updated
+      expect(store.eventTypes).toHaveLength(1)
+      expect(store.eventTypes[0].id).toBe('imported-et-1')
+      expect(store.taxonomyNodes).toHaveLength(1)
+      expect(store.taxonomyNodes[0].id).toBe('imported-tax-1')
+      expect(store.occurrences).toHaveLength(1)
+      expect(store.occurrences[0].id).toBe('imported-occ-1')
+      expect(store.dailyPointGoalValue).toBe(120)
+      expect(store.settings.theme).toBe('dark')
+
+      // Storage updated
+      const persisted = await inMemoryAdapter.getItem<AppStatePayload>(STORAGE_KEY_APP_STATE)
+      expect(persisted).toBeDefined()
+      expect(persisted?.eventTypes).toHaveLength(1)
+      expect(persisted?.eventTypes[0].id).toBe('imported-et-1')
+      expect(persisted?.occurrences[0].id).toBe('imported-occ-1')
+      expect(persisted?.goals[0].targetValue).toBe(120)
+    })
+
+    it('throws error when importing invalid payload or wrong version', async () => {
+      const store = useTrackerStore()
+      await store.initialize(inMemoryAdapter)
+
+      await expect(store.importState({} as any)).rejects.toThrow('Invalid or unsupported')
+      await expect(store.importState({ version: 2 } as any)).rejects.toThrow('Invalid or unsupported')
+    })
+  })
 })
 
 

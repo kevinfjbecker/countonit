@@ -4,11 +4,11 @@
 
 **Blocked by:** 22: JSON Data Export
 
-**Status:** ready-for-agent
+**Status:** completed
 
-- [ ] "Restore Data" file upload trigger accepting `.json` files
-- [ ] Schema validator verifying JSON format, version compatibility, and required arrays
-- [ ] Confirmation dialog displaying a summary of data to restore (e.g., "Found 5 Event Types, 42 Occurrences, 3 Taxonomy Nodes") with a warning that local data will be replaced
-- [ ] Replaces local state cleanly (Option A) and re-renders active views
-- [ ] Error handling with user-friendly alerts for corrupt or invalid JSON files
-- [ ] Unit tests for JSON validation, corrupt file handling, and full state replacement
+- [x] "Restore Data" file upload trigger accepting `.json` files
+- [x] Schema validator verifying JSON format, version compatibility, and required arrays
+- [x] Confirmation dialog displaying a summary of data to restore (e.g., "Found 5 Event Types, 42 Occurrences, 3 Taxonomy Nodes") with a warning that local data will be replaced
+- [x] Replaces local state cleanly (Option A) and re-renders active views
+- [x] Error handling with user-friendly alerts for corrupt or invalid JSON files
+- [x] Unit tests for JSON validation, corrupt file handling, and full state replacement
