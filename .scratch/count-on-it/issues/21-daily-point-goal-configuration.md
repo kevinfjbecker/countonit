@@ -4,9 +4,9 @@
 
 **Blocked by:** 08: Daily Points Summary & Circular Progress Ring
 
-**Status:** ready-for-agent
+**Status:** completed
 
-- [ ] Daily Point Goal input field in Settings with quick preset buttons (+25, 50, 75, 100)
-- [ ] Number validation (must be positive integer)
-- [ ] Changing the goal immediately updates the Dashboard progress ring and recalculates goal achievement indicators
-- [ ] Unit tests verifying reactive goal updates
+- [x] Daily Point Goal input field in Settings with quick preset buttons (+25, 50, 75, 100)
+- [x] Number validation (must be positive integer)
+- [x] Changing the goal immediately updates the Dashboard progress ring and recalculates goal achievement indicators
+- [x] Unit tests verifying reactive goal updates
