@@ -311,4 +311,15 @@ describe('SettingsView - Event Type Management', () => {
       expect(wrapper.text()).toContain('100 pts')
     })
   })
+
+  describe('SettingsView - Data Backup & Export Section', () => {
+    it('renders data backup card with export button and summary', () => {
+      const wrapper = mount(SettingsView)
+
+      expect(wrapper.find('[data-testid="data-backup-card"]').exists()).toBe(true)
+      expect(wrapper.text()).toContain('Data Backup & Export')
+      expect(wrapper.find('[data-testid="export-backup-btn"]').exists()).toBe(true)
+      expect(wrapper.find('[data-testid="backup-file-size"]').exists()).toBe(true)
+    })
+  })
 })
