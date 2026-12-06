@@ -27,5 +27,6 @@ describe('DashboardView.vue', () => {
     expect(wrapper.find('[data-testid="loading-state"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="daily-points-summary-card"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="seven-day-trend-card"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="recent-activity-card"]').exists()).toBe(true)
   })
 })

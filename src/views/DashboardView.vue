@@ -4,6 +4,7 @@ import DailyPointsSummaryCard from '@/components/dashboard/DailyPointsSummaryCar
 import SevenDayTrendCard from '@/components/dashboard/SevenDayTrendCard.vue'
 import ActiveStreaksCard from '@/components/dashboard/ActiveStreaksCard.vue'
 import TaxonomyCategoryBreakdownCard from '@/components/dashboard/TaxonomyCategoryBreakdownCard.vue'
+import RecentActivityCard from '@/components/dashboard/RecentActivityCard.vue'
 
 const store = useTrackerStore()
 </script>
@@ -45,6 +46,9 @@ const store = useTrackerStore()
 
       <!-- Taxonomy Category Breakdown Card -->
       <TaxonomyCategoryBreakdownCard />
+
+      <!-- Recent Activity Feed -->
+      <RecentActivityCard />
     </div>
   </div>
 </template>
