@@ -17,6 +17,7 @@ import TaxonomyNodeModal from '@/components/settings/TaxonomyNodeModal.vue'
 import DeleteTaxonomyNodeModal from '@/components/settings/DeleteTaxonomyNodeModal.vue'
 import DailyGoalSettingsCard from '@/components/settings/DailyGoalSettingsCard.vue'
 import DataBackupSettingsCard from '@/components/settings/DataBackupSettingsCard.vue'
+import ThemeSettingsCard from '@/components/settings/ThemeSettingsCard.vue'
 import { buildTaxonomyTree } from '@/utils/taxonomy'
 
 const store = useTrackerStore()
@@ -134,6 +135,9 @@ async function handleConfirmDeleteTaxonomy(nodeId: string) {
         </p>
       </div>
     </div>
+
+    <!-- Theme / Appearance Configuration Section -->
+    <ThemeSettingsCard />
 
     <!-- Daily Point Goal Configuration Section -->
     <DailyGoalSettingsCard />

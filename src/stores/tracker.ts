@@ -804,6 +804,11 @@ export const useTrackerStore = defineStore('tracker', {
       await this.setDailyPointGoal(this.dailyPointGoalValue, celebrationEnabled)
     },
 
+    async setTheme(theme: AppSettings['theme']): Promise<void> {
+      this.settings.theme = theme
+      await this.saveToStorage()
+    },
+
     exportState(): AppStatePayload {
       return {
         version: 1,

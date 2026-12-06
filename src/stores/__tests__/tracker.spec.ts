@@ -1224,6 +1224,27 @@ describe('useTrackerStore', () => {
       await expect(store.importState({ version: 2 } as any)).rejects.toThrow('Invalid or unsupported')
     })
   })
+
+  describe('Theme Settings', () => {
+    it('defaults theme to system and persists updates via setTheme', async () => {
+      const store = useTrackerStore()
+      await store.initialize(inMemoryAdapter)
+
+      expect(store.settings.theme).toBe('system')
+
+      await store.setTheme('dark')
+      expect(store.settings.theme).toBe('dark')
+
+      // Verify persistence by re-initializing a fresh Pinia store with the same adapter
+      setActivePinia(createPinia())
+      const freshStore = useTrackerStore()
+      await freshStore.initialize(inMemoryAdapter)
+      expect(freshStore.settings.theme).toBe('dark')
+
+      await freshStore.setTheme('light')
+      expect(freshStore.settings.theme).toBe('light')
+    })
+  })
 })
 
 

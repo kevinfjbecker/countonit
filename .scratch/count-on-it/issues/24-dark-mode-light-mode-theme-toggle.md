@@ -4,10 +4,10 @@
 
 **Blocked by:** 01: Project Setup & Base Navigation Shell
 
-**Status:** ready-for-agent
+**Status:** completed
 
-- [ ] Theme switcher in Settings (System, Dark, Light) with icon indicators
-- [ ] Listens to `window.matchMedia('(prefers-color-scheme: dark)')` when System is selected
-- [ ] Applies `dark` class to `document.documentElement` dynamically
-- [ ] Persists user theme preference to storage
-- [ ] All views, cards, modals, and toasts styled cleanly in both dark and light palettes
+- [x] Theme switcher in Settings (System, Dark, Light) with icon indicators
+- [x] Listens to `window.matchMedia('(prefers-color-scheme: dark)')` when System is selected
+- [x] Applies `dark` class to `document.documentElement` dynamically
+- [x] Persists user theme preference to storage
+- [x] All views, cards, modals, and toasts styled cleanly in both dark and light palettes

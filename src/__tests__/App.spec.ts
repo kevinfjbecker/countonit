@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { setActivePinia, createPinia } from 'pinia'
 import App from '../App.vue'
+import { useTrackerStore } from '@/stores/tracker'
 
 describe('App.vue', () => {
   beforeEach(() => {
@@ -38,5 +39,55 @@ describe('App.vue', () => {
     await wrapper.find('[data-tab="log"]').trigger('click')
     expect(wrapper.text()).toContain('Quick Log')
     expect(wrapper.text()).toContain('Glass of Water')
+  })
+
+  describe('theme synchronization', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+      document.documentElement.classList.remove('dark')
+    })
+
+    it('applies dark class dynamically and listens to matchMedia only in system mode', async () => {
+      let changeListener: ((e: MediaQueryListEvent) => void) | null = null
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: false,
+          media: '(prefers-color-scheme: dark)',
+          addEventListener: (_event: string, cb: (e: MediaQueryListEvent) => void) => {
+            changeListener = cb
+          },
+          removeEventListener: vi.fn()
+        }))
+      )
+
+      const wrapper = mount(App)
+      await flushPromises()
+      const store = useTrackerStore()
+
+      expect(document.documentElement.classList.contains('dark')).toBe(false)
+
+      // System preference changes to dark -> .dark is added
+      changeListener!({ matches: true } as MediaQueryListEvent)
+      expect(document.documentElement.classList.contains('dark')).toBe(true)
+
+      // Explicit light mode -> .dark removed and ignores system dark changes
+      await store.setTheme('light')
+      await flushPromises()
+      expect(document.documentElement.classList.contains('dark')).toBe(false)
+
+      changeListener!({ matches: true } as MediaQueryListEvent)
+      expect(document.documentElement.classList.contains('dark')).toBe(false)
+
+      // Explicit dark mode -> .dark added and ignores system light changes
+      await store.setTheme('dark')
+      await flushPromises()
+      expect(document.documentElement.classList.contains('dark')).toBe(true)
+
+      changeListener!({ matches: false } as MediaQueryListEvent)
+      expect(document.documentElement.classList.contains('dark')).toBe(true)
+
+      wrapper.unmount()
+    })
   })
 })

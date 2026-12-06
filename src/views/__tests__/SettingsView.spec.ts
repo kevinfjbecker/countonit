@@ -322,4 +322,16 @@ describe('SettingsView - Event Type Management', () => {
       expect(wrapper.find('[data-testid="backup-file-size"]').exists()).toBe(true)
     })
   })
+
+  describe('SettingsView - Theme Settings Section', () => {
+    it('renders theme settings card and updates store theme on selection', async () => {
+      const wrapper = mount(SettingsView)
+
+      expect(wrapper.find('[data-testid="theme-settings-card"]').exists()).toBe(true)
+      expect(wrapper.text()).toContain('Appearance')
+
+      await wrapper.find('[data-testid="theme-option-dark"]').trigger('click')
+      expect(store.settings.theme).toBe('dark')
+    })
+  })
 })
