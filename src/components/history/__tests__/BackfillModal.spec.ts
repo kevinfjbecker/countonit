@@ -119,4 +119,21 @@ describe('BackfillModal', () => {
 
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([false])
   })
+
+  it('rejects future timestamps and shows an error message', async () => {
+    const wrapper = mount(BackfillModal, {
+      props: {
+        modelValue: true,
+        eventTypes: sampleEventTypes
+      }
+    })
+
+    await wrapper.find('input[data-testid="datetime-input"]').setValue('2099-01-01T12:00')
+    await wrapper.find('form').trigger('submit.prevent')
+
+    expect(wrapper.emitted('submit')).toBeFalsy()
+    const errorEl = wrapper.find('[data-testid="backfill-error"]')
+    expect(errorEl.exists()).toBe(true)
+    expect(errorEl.text()).toContain('future')
+  })
 })

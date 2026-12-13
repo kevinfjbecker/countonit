@@ -4,10 +4,10 @@
 
 **Blocked by:** 13: Chronological History Timeline View
 
-**Status:** ready-for-agent
+**Status:** completed
 
-- [ ] Floating or header "Log Past Event" action button in History tab
-- [ ] Modal dialog with Event Type selector, Subtype selector, quantity stepper, date picker, and time picker
-- [ ] Validates custom date/time (cannot be future timestamp)
-- [ ] Creates Occurrence with exact timestamp and immutable snapshot, immediately sorting into historical timeline
-- [ ] Tests verifying past-dated Occurrence creation and correct date bucket placement
+- [x] Floating or header "Log Past Event" action button in History tab
+- [x] Modal dialog with Event Type selector, Subtype selector, quantity stepper, date picker, and time picker
+- [x] Validates custom date/time (cannot be future timestamp)
+- [x] Creates Occurrence with exact timestamp and immutable snapshot, immediately sorting into historical timeline
+- [x] Tests verifying past-dated Occurrence creation and correct date bucket placement

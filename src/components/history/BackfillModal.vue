@@ -106,7 +106,14 @@ function handleSetQuickDate(offsetDays: number) {
 function handleSubmit() {
   if (!selectedEventTypeId.value) return
 
-  const isoTimestamp = new Date(datetimeLocal.value).toISOString()
+  const parsedDate = new Date(datetimeLocal.value)
+  if (Number.isNaN(parsedDate.getTime()) || parsedDate.getTime() > Date.now()) {
+    errorMessage.value = 'Timestamp cannot be in the future.'
+    return
+  }
+
+  errorMessage.value = ''
+  const isoTimestamp = parsedDate.toISOString()
 
   const dto: LogOccurrenceDto = {
     eventTypeId: selectedEventTypeId.value,
@@ -119,7 +126,14 @@ function handleSubmit() {
   emit('update:modelValue', false)
 }
 
+const errorMessage = ref('')
+
+watch(datetimeLocal, () => {
+  errorMessage.value = ''
+})
+
 function handleClose() {
+  errorMessage.value = ''
   emit('update:modelValue', false)
 }
 </script>
@@ -289,6 +303,13 @@ function handleClose() {
             required
             class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
+          <p
+            v-if="errorMessage"
+            data-testid="backfill-error"
+            class="text-xs text-rose-600 dark:text-rose-400"
+          >
+            {{ errorMessage }}
+          </p>
         </div>
 
         <!-- Calculated Point Summary Banner -->

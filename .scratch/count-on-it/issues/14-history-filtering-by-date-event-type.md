@@ -4,7 +4,7 @@
 
 **Blocked by:** 13: Chronological History Timeline View
 
-**Status:** ready-for-agent
+**Status:** completed
 
 - [x] Filter pills for date ranges (All, Today, 7D, 30D)
 - [x] Dropdown / sheet filter to select a specific Event Type or Taxonomy Node
