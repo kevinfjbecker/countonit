@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Filter pills for date ranges (All, Today, 7D, 30D)
-- [ ] Dropdown / sheet filter to select a specific Event Type or Taxonomy Node
-- [ ] Empty state when no occurrences match the active filter criteria
-- [ ] Reset filters button to quickly clear active constraints
+- [x] Filter pills for date ranges (All, Today, 7D, 30D)
+- [x] Dropdown / sheet filter to select a specific Event Type or Taxonomy Node
+- [x] Empty state when no occurrences match the active filter criteria
+- [x] Reset filters button to quickly clear active constraints

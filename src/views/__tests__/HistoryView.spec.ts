@@ -246,4 +246,46 @@ describe('HistoryView', () => {
       expect(store.occurrences.length).toBe(0)
     }
   })
+
+  it('filters occurrences by taxonomy node including descendants', async () => {
+    await store.logOccurrence({ eventTypeId: 'seed-et-water' })
+    await store.logOccurrence({ eventTypeId: 'seed-et-pushups' })
+    await store.logOccurrence({ eventTypeId: 'seed-et-coffee' })
+
+    const wrapper = mount(HistoryView)
+    expect(wrapper.findAllComponents({ name: 'HistoryTimelineItem' }).length).toBe(3)
+
+    const taxSelect = wrapper.find('select[data-testid="taxonomy-filter"]')
+    expect(taxSelect.exists()).toBe(true)
+
+    // Filter by parent taxonomy node (Health) -> should match all 3 (water, pushups, coffee)
+    await taxSelect.setValue('seed-node-health')
+    expect(wrapper.findAllComponents({ name: 'HistoryTimelineItem' }).length).toBe(3)
+
+    // Filter by leaf taxonomy node (Fitness) -> should match only pushups
+    await taxSelect.setValue('seed-node-fitness')
+    const items = wrapper.findAllComponents({ name: 'HistoryTimelineItem' })
+    expect(items.length).toBe(1)
+    expect(wrapper.find('[data-testid="timeline-container"]').text()).toContain('Set of 10 Push-ups')
+  })
+
+  it('resets all active filters including taxonomy node via filter bar reset button', async () => {
+    await store.logOccurrence({ eventTypeId: 'seed-et-water' })
+    await store.logOccurrence({ eventTypeId: 'seed-et-pushups' })
+
+    const wrapper = mount(HistoryView)
+
+    // Initially no reset button in filter bar
+    expect(wrapper.find('[data-testid="filter-bar-reset-btn"]').exists()).toBe(false)
+
+    await wrapper.find('select[data-testid="taxonomy-filter"]').setValue('seed-node-fitness')
+    expect(wrapper.findAllComponents({ name: 'HistoryTimelineItem' }).length).toBe(1)
+
+    const resetBtn = wrapper.find('[data-testid="filter-bar-reset-btn"]')
+    expect(resetBtn.exists()).toBe(true)
+    await resetBtn.trigger('click')
+
+    expect(wrapper.findAllComponents({ name: 'HistoryTimelineItem' }).length).toBe(2)
+    expect(wrapper.find('[data-testid="filter-bar-reset-btn"]').exists()).toBe(false)
+  })
 })

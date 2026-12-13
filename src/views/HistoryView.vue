@@ -10,6 +10,7 @@ import {
   Calendar
 } from 'lucide-vue-next'
 import { useTrackerStore, getLocalDateString } from '@/stores/tracker'
+import { getDescendantNodeIds, getTaxonomyPathOptions } from '@/utils/taxonomy'
 import type { Occurrence, LogOccurrenceDto } from '@/types/domain'
 import HistoryGroup from '@/components/history/HistoryGroup.vue'
 import BackfillModal from '@/components/history/BackfillModal.vue'
@@ -24,6 +25,7 @@ type DateFilterPreset = 'all' | 'today' | 'yesterday' | '7days' | '30days' | 'cu
 const dateFilter = ref<DateFilterPreset>('all')
 const customDate = ref<string>(getLocalDateString(new Date()))
 const selectedEventTypeFilter = ref<string>('all')
+const selectedTaxonomyFilter = ref<string>('all')
 const searchQuery = ref<string>('')
 
 // State for modals
@@ -36,6 +38,15 @@ const deletingOccurrence = ref<Occurrence | null>(null)
 // Active and archived event types for filter dropdown
 const allEventTypes = computed(() => store.eventTypes)
 const activeEventTypes = computed(() => store.activeEventTypes)
+const taxonomyOptions = computed(() => getTaxonomyPathOptions(store.taxonomyNodes))
+
+const hasActiveFilters = computed(
+  () =>
+    dateFilter.value !== 'all' ||
+    selectedEventTypeFilter.value !== 'all' ||
+    selectedTaxonomyFilter.value !== 'all' ||
+    searchQuery.value.trim() !== ''
+)
 
 // Filtered Occurrences
 const filteredOccurrences = computed(() => {
@@ -60,6 +71,14 @@ const filteredOccurrences = computed(() => {
   thirtyDaysAgo.setHours(0, 0, 0, 0)
   const thirtyDaysAgoMs = thirtyDaysAgo.getTime()
 
+  const allowedTaxonomyIds =
+    selectedTaxonomyFilter.value !== 'all'
+      ? new Set([
+          selectedTaxonomyFilter.value,
+          ...getDescendantNodeIds(store.taxonomyNodes, selectedTaxonomyFilter.value)
+        ])
+      : null
+
   return store.sortedOccurrences.filter((occ) => {
     // 1. Search Query Filter
     if (query) {
@@ -77,6 +96,14 @@ const filteredOccurrences = computed(() => {
       if (occ.eventTypeId !== selectedEventTypeFilter.value) {
         return false
       }
+    }
+
+    // 2b. Taxonomy Node Filter
+    if (
+      allowedTaxonomyIds &&
+      (!occ.snapshot.taxonomyNodeId || !allowedTaxonomyIds.has(occ.snapshot.taxonomyNodeId))
+    ) {
+      return false
     }
 
     // 3. Date Preset Filter
@@ -164,6 +191,7 @@ async function handleDeleteConfirm(occurrenceId: string) {
 function resetFilters() {
   dateFilter.value = 'all'
   selectedEventTypeFilter.value = 'all'
+  selectedTaxonomyFilter.value = 'all'
   searchQuery.value = ''
 }
 </script>
@@ -196,8 +224,8 @@ function resetFilters() {
 
     <!-- Filter & Search Card -->
     <div class="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 space-y-3 shadow-xs">
-      <!-- Search Input & Event Type Select -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <!-- Search Input, Event Type & Taxonomy Select -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         <!-- Search Input -->
         <div class="relative">
           <Search class="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
@@ -234,6 +262,25 @@ function resetFilters() {
               :value="et.id"
             >
               {{ et.name }} {{ et.archived ? '(Archived)' : '' }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Taxonomy Node Filter Dropdown -->
+        <div class="relative">
+          <Filter class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+          <select
+            v-model="selectedTaxonomyFilter"
+            data-testid="taxonomy-filter"
+            class="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="all">All Categories</option>
+            <option
+              v-for="opt in taxonomyOptions"
+              :key="opt.id"
+              :value="opt.id"
+            >
+              {{ opt.label }}
             </option>
           </select>
         </div>
@@ -319,6 +366,16 @@ function resetFilters() {
         >
           <Calendar class="w-3 h-3" />
           <span>Custom</span>
+        </button>
+        <button
+          v-if="hasActiveFilters"
+          type="button"
+          data-testid="filter-bar-reset-btn"
+          class="px-2.5 py-1 rounded-lg font-medium transition-colors shrink-0 flex items-center gap-1 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 ml-auto"
+          @click="resetFilters"
+        >
+          <RotateCcw class="w-3 h-3" />
+          <span>Reset</span>
         </button>
       </div>
 
